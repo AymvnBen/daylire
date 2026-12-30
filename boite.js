@@ -1,6 +1,6 @@
-/* Boîte aux lettres : Claude y dépose des tâches chiffrées, seul ce téléphone peut les lire.
-   La clé privée est créée ici, ne peut pas être exportée et ne quitte jamais l'appareil.
-   Elle vit dans sa propre base pour ne jamais toucher à celle des tâches. */
+/* J'ai fait en sorte que Claude puisse m'envoyer des tâches : il les dépose chiffrées dans une boîte,
+   et seul mon téléphone peut les lire. La clé privée est créée ici et ne quitte jamais l'appareil.
+   Je l'ai mise dans sa propre base pour ne jamais toucher à celle des tâches. */
 const DEPOT = 'AymvnBen/daylire', BRANCHE = 'boite', FICHIER = 'boite.json';
 const SOURCES = [
   [`https://api.github.com/repos/${DEPOT}/contents/${FICHIER}?ref=${BRANCHE}`, { Accept:'application/vnd.github.raw' }],
@@ -23,7 +23,7 @@ async function magasin(mode) {
 const prendre = async cle => attendre((await magasin('readonly')).get(cle));
 const poser = async (cle, v) => attendre((await magasin('readwrite')).put(v, cle));
 
-/* Le code à donner à Claude : la clé publique. Il permet d'écrire à ce téléphone, pas de lire. */
+/* Le code que je donne à Claude, c'est la clé publique : avec, il peut m'écrire mais pas me lire. */
 export async function monCode() {
   let cles = await prendre('cles');
   if (!cles) { cles = await crypto.subtle.generateKey(COURBE, false, ['deriveBits']); await poser('cles', cles); }
@@ -57,9 +57,9 @@ async function telecharger() {
   throw new Error('boîte injoignable');
 }
 
-/* Relève la boîte. `ranger(cle, tache)` doit enregistrer la tâche avant que le pli soit marqué comme lu.
-   Un pli lu ne revient jamais, même si la tâche a été supprimée depuis.
-   Renvoie null si le téléphone n'est pas relié, sinon les tâches ajoutées. */
+/* Ici je relève la boîte. J'enregistre chaque tâche avec `ranger(cle, tache)` avant de marquer le pli comme lu,
+   pour ne rien perdre si l'appli se ferme au milieu. Un pli lu ne revient jamais, même si j'ai supprimé la tâche.
+   Ça renvoie null si je n'ai pas relié le téléphone, sinon les tâches ajoutées. */
 let enCours = null;
 export const relever = ranger => enCours ??= releverUneFois(ranger).finally(() => { enCours = null; });
 async function releverUneFois(ranger) {
@@ -67,7 +67,7 @@ async function releverUneFois(ranger) {
   const { plis } = await telecharger(), lus = new Set(await prendre('lus') ?? []), ajoutees = [];
   for (const pli of Array.isArray(plis) ? plis : []) {
     if (typeof pli?.id !== 'string' || !/^[a-z0-9]{8,40}$/.test(pli.id) || lus.has(pli.id)) continue;
-    let contenu; try { contenu = await ouvrir(pli, cles.privateKey); } catch { continue; } /* écrit pour un autre code */
+    let contenu; try { contenu = await ouvrir(pli, cles.privateKey); } catch { continue; } /* ce pli n'est pas pour mon téléphone, je le saute */
     const taches = (Array.isArray(contenu?.taches) ? contenu.taches : []).map(propre).filter(Boolean).slice(0,40);
     for (const [i,t] of taches.entries()) { await ranger(`t-${pli.id}${String(i).padStart(2,'0')}`, t); ajoutees.push(t); }
     lus.add(pli.id); await poser('lus', [...lus]);
