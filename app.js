@@ -1,5 +1,5 @@
 /* Daylire : les tâches et les notes restent sur le téléphone (stockage.js). Aucun compte, aucun serveur.
-   Si la personne relie l'appli à Claude, boite.js va chercher les tâches qu'il a déposées, chiffrées. */
+   J'ai fait en sorte que Claude puisse m'en ajouter : une fois relié, boite.js va chercher celles qu'il m'a déposées, chiffrées. */
 import { ouvrirStockage } from './stockage.js';
 import { monCode, relever } from './boite.js';
 const CONFIG = { days:7 };
