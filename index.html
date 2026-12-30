@@ -12,7 +12,7 @@
 </head><body>
 <header><div class="in sky"><div id="astre"></div><h1 id="day"></h1><p id="sum"></p><nav id="days" aria-label="Choisir un jour"></nav><button id="soir-go" hidden><span><strong>Faire le bilan du soir</strong>Deux minutes pour finir la journée et préparer demain</span></button></div></header>
 <main id="bands"></main>
-<section class="band b3" id="rest" style="padding-top:0"><svg id="stars" aria-hidden="true" fill="#dbe7ff"></svg><div class="in" style="position:relative"><div id="list"></div><div class="links"><button id="soir-lien">Bilan du soir</button><button id="more">Installer, sauvegarder</button></div></div></section>
+<section class="band b3" id="rest" style="padding-top:0"><svg id="stars" aria-hidden="true" fill="#dbe7ff"></svg><div class="in" style="position:relative"><div id="list"></div><div class="links"><button id="soir-lien"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>Bilan du soir</button><button id="more"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 20h14"/></svg></i>Sauvegarder</button></div></div></section>
 <div id="foot"><div class="in"><button id="new"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button><button id="jot">Brouillon<i hidden></i></button></div></div>
 <div id="toast" role="status" hidden><span></span><button>Annuler</button></div>
 <dialog id="sheet" aria-labelledby="s-title"><form id="form">
@@ -42,8 +42,7 @@
 </div></dialog>
 
 <dialog id="backup" aria-labelledby="b-title"><div class="sheet">
-  <div class="fh"><h2 id="b-title">Daylire</h2><button type="button" class="x" id="b-close">Fermer</button></div>
-  <div id="install"><p><strong>L'installer sur iPhone</strong></p><ol><li>Ouvre cette page dans Safari.</li><li>Touche Partager, puis « Sur l'écran d'accueil ».</li><li>Touche Ajouter, puis ouvre l'appli par son icône.</li></ol><p>Installe-la avant d'ajouter tes tâches : l'appli et Safari ont chacun leur mémoire.</p></div>
+  <div class="fh"><h2 id="b-title">Sauvegarder</h2><button type="button" class="x" id="b-close">Fermer</button></div>
   <p><strong>Tes tâches vivent sur ce téléphone.</strong> Si tu supprimes l'appli, elles partent avec. Fais une sauvegarde de temps en temps.</p>
   <button type="button" class="ok" id="b-out">Sauvegarder dans un fichier</button>
   <label class="sw"><input type="file" id="b-in" accept=".json,application/json"><span>Reprendre une sauvegarde</span></label>

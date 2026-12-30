@@ -244,7 +244,7 @@ const wake = () => { if (today !== plus(0)) { if (S.day < plus(0) || S.day === t
 setInterval(wake, 3e4);
 document.addEventListener('visibilitychange', () => document.hidden ? $('pad').open && saveDraft() : wake());
 
-/* ---------- Sauvegarde, restauration et aide à l'installation ---------- */
+/* ---------- Sauvegarde et restauration ---------- */
 $('more').addEventListener('click', () => { $('b-info').textContent = ''; $('backup').showModal(); });
 $('b-close').addEventListener('click', () => $('backup').close());
 $('b-out').addEventListener('click', async () => {
@@ -262,5 +262,4 @@ $('b-in').addEventListener('change', async e => {
   } catch { $('b-info').textContent = "Ce fichier n'est pas une sauvegarde de Daylire."; }
   e.target.value = '';
 });
-$('install').hidden = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
