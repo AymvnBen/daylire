@@ -30,9 +30,21 @@ sans date | Ranger le stock de câbles
 
 Le reste est mis au propre comme une note en vrac.
 
+## Recevoir des tâches de Claude
+
+« Relier à Claude » affiche un code à donner une fois à Claude. Ensuite, Claude dépose des tâches et Daylire les ajoute à l'ouverture.
+
+`outils/envoyer.mjs` chiffre les tâches avec ce code et les dépose dans `boite.json`, sur la branche `boite`. Ce fichier est public mais illisible : seul le téléphone qui a créé le code a la clé pour l'ouvrir (ECDH P-256, HKDF, AES-256-GCM). On voit seulement qu'un envoi a eu lieu, et quand. Claude ne peut pas lire les tâches déjà dans l'appli.
+
+```
+echo "2027-01-04 09:00 | Changer l'imprimante" | node outils/envoyer.mjs DAYLIRE-…
+```
+
+Si l'appli est supprimée, la clé part avec : il faut donner un nouveau code.
+
 ## Vie privée
 
-Les tâches et les notes restent sur l'appareil, dans IndexedDB. Rien n'est envoyé : la règle de sécurité de la page (Content-Security-Policy) bloque tout échange avec un autre site. Les tâches disparaissent si l'appli est supprimée, d'où le bouton de sauvegarde.
+Les tâches et les notes restent sur l'appareil, dans IndexedDB. Aucune tâche n'est envoyée. Tant que l'appli n'est pas reliée à Claude, elle ne contacte aucun autre site ; une fois reliée, elle télécharge la boîte chiffrée depuis GitHub, et la règle de sécurité de la page (Content-Security-Policy) bloque tout le reste. Les tâches disparaissent si l'appli est supprimée, d'où le bouton de sauvegarde.
 
 ## Comment c'est fait
 
@@ -43,6 +55,8 @@ HTML, CSS et JavaScript, sans framework ni étape de construction.
 | `app.js` | Affichage et actions |
 | `brouillon.js` | Lecture des dates, heures et priorités en français |
 | `stockage.js` | Enregistrement sur l'appareil |
+| `boite.js` | Réception des tâches chiffrées envoyées par Claude |
+| `outils/envoyer.mjs` | Envoi de ces tâches, côté Claude |
 | `sw.js` | Fonctionnement hors ligne |
 
 Pour l'essayer sur un ordinateur : `python3 -m http.server`, puis ouvrir `http://localhost:8000`.

@@ -3,7 +3,7 @@
 <title>Daylire</title>
 <meta name="description" content="Une journée qui descend du matin à la nuit. Tâches, brouillon, hors ligne, sans compte.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#a8341f">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Daylire">
@@ -12,7 +12,7 @@
 </head><body>
 <header><div class="in sky"><div id="astre"></div><h1 id="day"></h1><p id="sum"></p><nav id="days" aria-label="Choisir un jour"></nav><button id="soir-go" hidden><span><strong>Faire le bilan du soir</strong>Deux minutes pour finir la journée et préparer demain</span></button></div></header>
 <main id="bands"></main>
-<section class="band b3" id="rest" style="padding-top:0"><svg id="stars" aria-hidden="true" fill="#dbe7ff"></svg><div class="in" style="position:relative"><div id="list"></div><div class="links"><button id="soir-lien"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>Bilan du soir</button><button id="more"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 20h14"/></svg></i>Sauvegarder</button></div></div></section>
+<section class="band b3" id="rest" style="padding-top:0"><svg id="stars" aria-hidden="true" fill="#dbe7ff"></svg><div class="in" style="position:relative"><div id="list"></div><div class="links"><button id="soir-lien"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>Bilan du soir</button><button id="more"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 20h14"/></svg></i>Sauvegarder</button><button id="relier"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>Relier à Claude</button></div></div></section>
 <div id="foot"><div class="in"><button id="new"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button><button id="jot">Brouillon<i hidden></i></button></div></div>
 <div id="toast" role="status" hidden><span></span><button>Annuler</button></div>
 <dialog id="sheet" aria-labelledby="s-title"><form id="form">
@@ -47,6 +47,14 @@
   <button type="button" class="ok" id="b-out">Sauvegarder dans un fichier</button>
   <label class="sw"><input type="file" id="b-in" accept=".json,application/json"><span>Reprendre une sauvegarde</span></label>
   <p id="b-info" role="status"></p>
+</div></dialog>
+<dialog id="lien" aria-labelledby="l-title"><div class="sheet">
+  <div class="fh"><h2 id="l-title">Relier à Claude</h2><button type="button" class="x" id="l-close">Fermer</button></div>
+  <p><strong>Claude pourra ajouter des tâches ici.</strong> Copie ton code et colle-le dans ta conversation avec Claude. À faire une seule fois.</p>
+  <input type="text" id="l-code" readonly aria-label="Ton code">
+  <button type="button" class="ok" id="l-copier" disabled>Copier mon code</button>
+  <button type="button" class="x" id="l-voir" style="text-align:center">Chercher de nouvelles tâches</button>
+  <p id="l-info" role="status"></p>
 </div></dialog>
 <script src="brouillon.js"></script>
 <script type="module" src="app.js"></script>
