@@ -1,5 +1,7 @@
-/* Daylire : les tâches et les notes restent sur le téléphone (stockage.js). Aucun compte, aucun serveur. */
+/* Daylire : les tâches et les notes restent sur le téléphone (stockage.js). Aucun compte, aucun serveur.
+   Si la personne relie l'appli à Claude, boite.js va chercher les tâches qu'il a déposées, chiffrées. */
 import { ouvrirStockage } from './stockage.js';
+import { monCode, relever } from './boite.js';
 const CONFIG = { days:7 };
 const BANDS = [['Matin libre',0,'09:00'],['Après-midi libre',12,'14:00'],['Soirée libre',18,'18:30'],['Rien cette nuit',21,'21:00']];
 
@@ -270,4 +272,36 @@ $('b-in').addEventListener('change', async e => {
   } catch { $('b-info').textContent = "Ce fichier n'est pas une sauvegarde de Daylire."; }
   e.target.value = '';
 });
+/* ---------- Tâches envoyées par Claude ---------- */
+async function releve() {
+  if (!col) throw new Error('stockage indisponible');
+  const recues = await relever(async (cle,t) => {
+    if (S.tasks.has(cle)) return;
+    const fiche = { kind:'task', done:false, at:Date.now(), ...t };
+    await col.doc(cle).set(fiche); S.tasks.set(cle,fiche);
+  });
+  if (recues?.length) { render(); toast(`${many(recues.length,'tâche')} ajoutée${recues.length > 1 ? 's' : ''} par Claude`, null); }
+  return recues;
+}
+const releveDouce = () => { if (!document.hidden) releve().catch(() => {}); };
+$('relier').addEventListener('click', async () => {
+  $('l-info').textContent = ''; $('lien').showModal();
+  try { $('l-code').value = await monCode(); $('l-copier').disabled = false; }
+  catch { $('l-info').textContent = "Le code n'a pas pu être créé. Ferme Daylire et réessaie."; }
+});
+$('l-close').addEventListener('click', () => $('lien').close());
+$('lien').addEventListener('click', e => { if (e.target === $('lien')) $('lien').close(); });
+$('l-copier').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('l-code').value); $('l-info').textContent = 'Code copié. Colle-le dans ta conversation avec Claude.'; }
+  catch { $('l-code').focus(); $('l-code').select(); $('l-info').textContent = 'Garde le doigt appuyé sur le code, puis touche Copier.'; }
+});
+$('l-voir').addEventListener('click', async () => {
+  $('l-info').textContent = 'Je regarde…';
+  try { const n = (await releve())?.length ?? 0; $('l-info').textContent = n ? `${many(n,'tâche')} ajoutée${n > 1 ? 's' : ''}.` : 'Rien de nouveau.'; }
+  catch { $('l-info').textContent = 'Pas de connexion. Réessaie plus tard.'; }
+});
+releveDouce();
+setInterval(releveDouce, 3e5);
+document.addEventListener('visibilitychange', releveDouce);
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
