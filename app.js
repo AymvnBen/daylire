@@ -144,7 +144,7 @@ function tidy() {
   saveDraft(); const text = $('p-text').value.trim(); if (!text) return;
   S.pad = '';
   const known = new Set(tasks().filter(t => !t.done).map(t => t.title.toLowerCase())), out = lireBrouillon(text);
-  const list = out.taches.map(t => ({ title:t.titre.slice(0,200), due:t.date, time:t.heure, imp:t.important, urg:t.urgent || null, doubt:t.doute, keep:true }))
+  const list = out.taches.map(t => ({ title:t.titre.slice(0,200), due:t.date, time:t.heure, imp:t.important, urg:t.urgent || null, doubt:t.doute, keep:!t.note }))
     .filter(t => !known.has(t.title.toLowerCase())).slice(0,40);
   S.prop = list.length ? list : null;
   if (!list.length) S.pad = 'Aucune nouvelle tâche dans ces notes.';
@@ -155,6 +155,7 @@ function accept() {
   made.forEach(({ keep, doubt, ...t },i) => save(id(i), { kind:'task', done:false, at:now, ...t }));
   if (text.trim()) save('n-'+now.toString(36), { kind:'note', text, at:now });
   save(DRAFT, null); $('p-text').value = ''; S.prop = null; S.pad = ''; $('pad').close();
+  const jours = made.map(t => t.due).filter(d => d && d >= plus(0) && d < plus(CONFIG.days)).sort(); if (jours.length) { S.day = jours[0]; render(); }
   toast(made.length ? `${many(made.length,'tâche')} ajoutée${made.length > 1 ? 's' : ''}` : 'Note gardée', null);
 }
 $('jot').addEventListener('click', openPad);

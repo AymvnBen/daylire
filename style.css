@@ -103,3 +103,6 @@ body{-webkit-user-select:none;user-select:none;overscroll-behavior-y:none}input,
 #v-mot{height:96px;margin-top:10px;padding:12px 16px;font-size:17px;line-height:1.4;border-radius:18px;background:rgb(255 255 255/.14)}#v-mot:focus-visible{outline:3px solid #fff}
 #soir .ok{background:#ffc94d;color:#2b1a00}
 #v-old summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}#v-old p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid rgb(255 255 255/.25);padding:10px 0}#v-old small{display:block;font-size:14px;font-weight:700}
+/* iPhone, appli installée : la zone d'affichage s'arrête parfois avant le bas de l'écran. */
+html{min-height:calc(100% + env(safe-area-inset-top))}
+dialog{box-shadow:0 100px 0 #fff}#pad{box-shadow:0 100px 0 #ffd466}#soir{box-shadow:0 100px 0 #12275a}@media(min-width:700px){#pad,#soir,dialog{box-shadow:none}}
