@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-/* Dépose des tâches chiffrées dans la boîte de Daylire (branche « boite »).
+/* J'ai fait ce script pour que Claude puisse m'envoyer des tâches dans Daylire, chiffrées, sur la branche « boite ».
    Usage : node outils/envoyer.mjs DAYLIRE-<code> < taches.txt
-   Une tâche par ligne, au format du README. Option --essai : affiche boite.json sans rien envoyer.
-   Demande Node 20+ et la commande gh connectée. Ne jamais écrire le code ni les tâches dans le dépôt. */
+   Une tâche par ligne, au format du README. Avec --essai, il affiche boite.json sans rien envoyer.
+   Il faut Node 20+ et un git qui a le droit de pousser. Je n'écris jamais mon code ni mes tâches en clair dans le dépôt. */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 const DEPOT = 'AymvnBen/daylire', BRANCHE = 'boite', FICHIER = 'boite.json', GARDE = 60*864e5;
 const args = process.argv.slice(2), essai = args.includes('--essai'), code = args.find(a => a.startsWith('DAYLIRE-'));
 const fin = m => { console.error(m); process.exit(1); };
@@ -28,21 +30,26 @@ async function sceller() {
   const hkdf = await s.importKey('raw', await s.deriveBits({ name:'ECDH', public:tel }, moi.privateKey, 256), 'HKDF', false, ['deriveKey']);
   const cle = await s.deriveKey({ name:'HKDF', hash:'SHA-256', salt:k, info:txt('daylire-boite-1') }, hkdf, { name:'AES-GCM', length:256 }, false, ['encrypt']);
   const iv = crypto.getRandomValues(new Uint8Array(12)), json = txt(JSON.stringify({ taches }));
-  const clair = new Uint8Array(Math.ceil(json.length/1024)*1024).fill(32); clair.set(json); /* taille arrondie : ne révèle pas le nombre de tâches */
+  const clair = new Uint8Array(Math.ceil(json.length/1024)*1024).fill(32); clair.set(json); /* j'arrondis la taille pour qu'on ne devine pas combien de tâches il y a */
   return { id, le:Date.now(), k:b64(k), iv:b64(iv), d:b64(await s.encrypt({ name:'AES-GCM', iv, additionalData:txt(id) }, cle, clair)) };
 }
-const gh = (chemin, corps, methode = 'GET') => JSON.parse(execFileSync('gh', ['api','-X',methode,`repos/${DEPOT}/${chemin}`,...(corps ? ['--input','-'] : [])], { input:corps ? JSON.stringify(corps) : '', encoding:'utf8', stdio:['pipe','pipe','pipe'] }));
-const absent = e => /HTTP 404/.test(e.stderr);
-
 const pli = await sceller();
 if (essai) { console.log(JSON.stringify({ v:1, plis:[pli] })); process.exit(0); }
-try { gh(`git/ref/heads/${BRANCHE}`); }
-catch (e) { if (!absent(e)) throw e; gh('git/refs', { ref:`refs/heads/${BRANCHE}`, sha:gh('git/ref/heads/main').object.sha }, 'POST'); }
-for (let essais = 3; ; essais--) {
-  let sha, plis = [];
-  try { const f = gh(`contents/${FICHIER}?ref=${BRANCHE}`); sha = f.sha; plis = JSON.parse(Buffer.from(f.content,'base64')).plis; } catch (e) { if (!absent(e)) throw e; }
-  const boite = { v:1, plis:[...plis.filter(p => p.le > Date.now()-GARDE), pli] };
-  try { gh(`contents/${FICHIER}`, { branch:BRANCHE, message:'Boîte : nouveau pli', content:Buffer.from(JSON.stringify(boite)).toString('base64'), ...(sha && { sha }) }, 'PUT'); break; }
-  catch (e) { if (essais > 1 && /HTTP 409/.test(e.stderr)) continue; throw e; }
-}
+/* Je passe par un clone temporaire pour ne pas toucher au dossier de travail. La branche ne contient que la boîte. */
+const dossier = mkdtempSync(join(tmpdir(),'boite-'));
+const git = (...a) => execFileSync('git', a, { cwd:dossier, encoding:'utf8', stdio:['ignore','pipe','pipe'] });
+try {
+  git('init','-q'); git('remote','add','origin',`https://github.com/${DEPOT}.git`);
+  for (let essais = 3; ; essais--) {
+    let plis = [];
+    if (git('ls-remote','--heads','origin',BRANCHE).trim()) {
+      git('fetch','-q','--depth=1','origin',BRANCHE); git('checkout','-q','-B',BRANCHE,'FETCH_HEAD');
+      plis = JSON.parse(readFileSync(join(dossier,FICHIER),'utf8')).plis;
+    } else git('symbolic-ref','HEAD',`refs/heads/${BRANCHE}`);
+    writeFileSync(join(dossier,FICHIER), JSON.stringify({ v:1, plis:[...plis.filter(p => p.le > Date.now()-GARDE), pli] }));
+    git('add',FICHIER); git('commit','-q','-m','Boîte : nouveau pli');
+    try { git('push','-q','origin',`HEAD:refs/heads/${BRANCHE}`); break; }
+    catch (e) { if (essais <= 1) throw e; } /* quelqu'un a poussé entre-temps : je repars de la dernière version */
+  }
+} finally { rmSync(dossier, { recursive:true, force:true }); }
 console.log(`${taches.length} tâche(s) envoyée(s).`);

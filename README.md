@@ -32,15 +32,15 @@ Le reste est mis au propre comme une note en vrac.
 
 ## Recevoir des tâches de Claude
 
-« Relier à Claude » affiche un code à donner une fois à Claude. Ensuite, Claude dépose des tâches et Daylire les ajoute à l'ouverture.
+Pour ne plus faire de copier-coller, j'ai fait en sorte que Claude puisse ajouter des tâches tout seul. Je touche « Relier à Claude », je lui donne mon code une seule fois, et ensuite ses tâches arrivent quand j'ouvre Daylire.
 
-`outils/envoyer.mjs` chiffre les tâches avec ce code et les dépose dans `boite.json`, sur la branche `boite`. Ce fichier est public mais illisible : seul le téléphone qui a créé le code a la clé pour l'ouvrir (ECDH P-256, HKDF, AES-256-GCM). On voit seulement qu'un envoi a eu lieu, et quand. Claude ne peut pas lire les tâches déjà dans l'appli.
+Comme ce dépôt est public, j'ai voulu que personne ne puisse lire mes tâches. `outils/envoyer.mjs` les chiffre avec mon code et les dépose dans `boite.json`, sur la branche `boite`. Seul mon téléphone a la clé pour les ouvrir (ECDH P-256, HKDF, AES-256-GCM). On voit juste qu'il y a eu un envoi, et quand. Claude ne peut pas lire les tâches déjà dans l'appli.
 
 ```
 echo "2027-01-04 09:00 | Changer l'imprimante" | node outils/envoyer.mjs DAYLIRE-…
 ```
 
-Si l'appli est supprimée, la clé part avec : il faut donner un nouveau code.
+Si je supprime l'appli, la clé part avec et je dois redonner un nouveau code.
 
 ## Vie privée
 
