@@ -17,7 +17,7 @@ const fmt = (s,o) => local(s).toLocaleDateString('fr-FR',o).replace(/(^| )1 (?=\
 const many = (n,w) => `${n} ${w}${n > 1 ? 's' : ''}`;
 
 /* ---------- État ---------- */
-const S = { day:plus(0), tasks:new Map(), edit:null, note:'', loaded:false, prop:null, pad:'' };
+const S = { day:plus(0), tasks:new Map(), edit:null, note:'', loaded:false, prop:null, pad:'', soir:null };
 let col = null, undo = null, timer = 0;
 
 const tasks = () => [...S.tasks].filter(([,t]) => t.kind === 'task').map(([key,t]) => ({ key, ...t }));
@@ -67,6 +67,8 @@ function render() {
   $('list').innerHTML = groups.filter(g => g[1].length).map(([name,l,sub]) => `<h2>${name}</h2>${l.sort((a,b) => !!a.done - !!b.done || (!!b.imp - !!a.imp)).map(t => `<div class="item">${taskCard(t,sub(t))}</div>`).join('')}`).join('')
     + `<p id="note">${esc(S.note)}</p>`;
   $('jot').lastElementChild.hidden = !S.tasks.get('n-draft')?.text?.trim();
+  const v = veille(), fini = S.tasks.has(cleBilan(v));
+  $('soir-go').hidden = !S.loaded || !isToday || fini || (now.getHours() >= 4 && now.getHours() < 18);
   if (fv) [...document.querySelectorAll(`[data-${fk}]`)].find(e => e.dataset[fk] === fv)?.focus({ preventScroll:true });
 }
 
@@ -164,6 +166,70 @@ $('p-close').addEventListener('click', () => $('pad').close());
 $('pad').addEventListener('click', e => { if (e.target === $('pad')) $('pad').close(); });
 $('pad').addEventListener('close', saveDraft);
 
+/* ---------- Bilan du soir : ce qui est fait, ce qui reste, demain ---------- */
+/* Jusqu'à 4 h du matin, le bilan porte encore sur la veille. */
+const veille = () => plus(new Date().getHours() < 4 ? -1 : 0);
+const lendemain = s => { const d = local(s); d.setDate(d.getDate()+1); return ymd(d); };
+const cleBilan = s => 'b-'+s.replaceAll('-','');
+const CHOIX = [['fait',"C'est fait"],['demain','Demain'],['sans','Sans date']];
+function soirListes() {
+  const { jour, choix, ajouts } = S.soir, dem = lendemain(jour), all = tasks();
+  const reste = all.filter(t => !t.done && t.due && t.due <= jour).sort((a,b) => (a.due+(a.time ?? '~')).localeCompare(b.due+(b.time ?? '~')));
+  const quoi = t => choix[t.key] ?? 'demain';
+  return { dem, reste, quoi,
+    fait:[...all.filter(t => t.done && (t.doneAt ? ymd(new Date(t.doneAt)) === jour : t.due === jour)), ...reste.filter(t => quoi(t) === 'fait')],
+    demain:[...all.filter(t => !t.done && t.due === dem), ...reste.filter(t => quoi(t) === 'demain'), ...ajouts].sort((a,b) => (a.time ?? '~').localeCompare(b.time ?? '~')) };
+}
+function drawSoir() {
+  const { jour, cle } = S.soir, { dem, reste, quoi, fait, demain } = soirListes(), id = document.activeElement?.id;
+  $('v-fait-t').textContent = fait.length ? `${many(fait.length,'chose')} faite${fait.length > 1 ? 's' : ''} aujourd'hui` : "Rien de coché aujourd'hui";
+  $('v-fait').innerHTML = fait.map(t => `<li>${TICK}<span>${esc(t.title)}</span></li>`).join('') || "<li>Ça arrive. L'important, c'est demain.</li>";
+  $('v-reste-s').hidden = !reste.length;
+  $('v-reste').innerHTML = reste.map((t,i) => `<fieldset><legend>${esc(t.title)}${t.due < jour ? `<small>Prévu ${esc(fmt(t.due,{ weekday:'long', day:'numeric', month:'long' }))}</small>` : ''}</legend><div>${CHOIX.map(([v,nom]) => `<label class="sw"><input type="radio" name="r-${i}" id="r-${i}-${v}" data-reste="${esc(t.key)}" value="${v}" ${quoi(t) === v ? 'checked' : ''}><span>${nom}</span></label>`).join('')}</div></fieldset>`).join('');
+  $('v-demain-t').textContent = 'Demain, '+fmt(dem,{ weekday:'long', day:'numeric', month:'long' });
+  $('v-aide').textContent = demain.length ? 'Touche la chose à ne surtout pas rater : elle passera en jaune.' : "Rien de prévu pour l'instant. Ajoute une ou deux choses, ou profite.";
+  $('v-demain').innerHTML = demain.map((t,i) => `<button type="button" id="d-${i}" data-cle="${esc(t.key)}" aria-pressed="${t.key === cle}"><strong>${esc(t.title)}</strong>${t.time ? `<span>${show(t.time)}</span>` : ''}</button>`).join('');
+  const old = [...S.tasks].filter(([,v]) => v.kind === 'bilan').sort((a,b) => b[1].jour.localeCompare(a[1].jour)).slice(0,14);
+  $('v-old').hidden = !old.length;
+  $('v-old').lastElementChild.innerHTML = old.map(([,v]) => `<p><small>${esc(cap(fmt(v.jour,{ weekday:'long', day:'numeric', month:'long' })))} · ${many(v.fait,'chose')} faite${v.fait > 1 ? 's' : ''}</small>${esc(v.mot)}</p>`).join('');
+  if (id) $(id)?.focus({ preventScroll:true });
+}
+function openSoir() {
+  if (!S.loaded) return;
+  const jour = veille();
+  if (S.soir?.jour !== jour) { S.soir = { jour, choix:{}, ajouts:[], cle:null }; $('v-mot').value = S.tasks.get(cleBilan(jour))?.mot ?? ''; $('v-plus').value = ''; }
+  drawSoir(); $('soir').showModal(); $('soir').scrollTop = 0;
+}
+function ajouterDemain() {
+  const texte = $('v-plus').value.trim(); if (!texte) return;
+  const { jour, ajouts } = S.soir, dem = lendemain(jour), now = Date.now();
+  for (const t of lireBrouillon(texte, local(jour)).taches)
+    ajouts.push({ key:'t-'+now.toString(36)+Math.random().toString(36).slice(2,7), title:t.titre.slice(0,200), due:!t.date || t.date <= jour ? dem : t.date, time:t.heure, imp:t.important, urg:t.urgent || null });
+  $('v-plus').value = ''; drawSoir();
+}
+function finirSoir() {
+  ajouterDemain();
+  const { jour, cle, ajouts } = S.soir, { dem, reste, quoi, fait } = soirListes(), avant = new Map(), kb = cleBilan(jour);
+  const pose = (k,v) => { if (!avant.has(k)) avant.set(k, S.tasks.get(k) ?? null); save(k,v); };
+  for (const t of reste) {
+    const q = quoi(t), fiche = S.tasks.get(t.key);
+    pose(t.key, q === 'fait' ? { ...fiche, done:true, doneAt:+local(jour)+432e5 } : q === 'demain' ? { ...fiche, due:dem } : { ...fiche, due:null, time:null });
+  }
+  for (const { key, ...t } of ajouts) pose(key, { kind:'task', done:false, at:Date.now(), ...t });
+  const top = cle && S.tasks.get(cle); if (top && !top.done && top.due === dem) pose(cle, { ...top, imp:true, urg:true });
+  pose(kb, { kind:'bilan', jour, fait:fait.length, mot:$('v-mot').value.trim(), at:Date.now() });
+  S.soir = null; $('soir').close(); S.day = dem; render(); scrollTo({ top:0 });
+  toast('Demain est prêt. Bonne soirée !', () => { avant.forEach((v,k) => save(k,v)); S.day = plus(0); render(); });
+}
+$('soir-go').addEventListener('click', openSoir);
+$('soir-lien').addEventListener('click', openSoir);
+$('v-close').addEventListener('click', () => $('soir').close());
+$('soir').addEventListener('click', e => { if (e.target === $('soir')) $('soir').close(); });
+$('v-reste').addEventListener('change', e => { S.soir.choix[e.target.dataset.reste] = e.target.value; drawSoir(); });
+$('v-demain').addEventListener('click', e => { const k = e.target.closest('button')?.dataset.cle; if (k) { S.soir.cle = S.soir.cle === k ? null : k; drawSoir(); } });
+$('v-form').addEventListener('submit', e => { e.preventDefault(); ajouterDemain(); });
+$('v-fin').addEventListener('click', finirSoir);
+
 /* ---------- Démarrage ---------- */
 $('stars').innerHTML = Array.from({ length:26 }, (_,i) => `<circle cx="${(i*37+11)%100}%" cy="${(i*53+7)%100}%" r="${1+i%3*.3}"/>`).join('');
 render();
@@ -191,7 +257,7 @@ $('b-out').addEventListener('click', async () => {
 $('b-in').addEventListener('change', async e => {
   try {
     const d = JSON.parse(await e.target.files[0].text()); if (d.app !== 'daylire' || !Array.isArray(d.fiches)) throw 0;
-    const ok = d.fiches.filter(([k,v]) => /^[tn]-[\w]+$/.test(k) && (v?.kind === 'task' && typeof v.title === 'string' || v?.kind === 'note' && typeof v.text === 'string'));
+    const ok = d.fiches.filter(([k,v]) => /^[tnb]-[\w]+$/.test(k) && (v?.kind === 'task' && typeof v.title === 'string' || v?.kind === 'note' && typeof v.text === 'string' || v?.kind === 'bilan' && /^\d{4}-\d\d-\d\d$/.test(v.jour) && Number.isFinite(v.fait) && typeof v.mot === 'string'));
     ok.forEach(([k,v]) => save(k,v)); $('b-info').textContent = many(ok.length,'fiche')+' récupérée'+(ok.length > 1 ? 's.' : '.');
   } catch { $('b-info').textContent = "Ce fichier n'est pas une sauvegarde de Daylire."; }
   e.target.value = '';

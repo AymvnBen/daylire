@@ -10,9 +10,9 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icones/icone-180.png"><link rel="icon" href="icones/icone-192.png">
 <link rel="stylesheet" href="style.css">
 </head><body>
-<header><div class="in sky"><div id="astre"></div><h1 id="day"></h1><p id="sum"></p><nav id="days" aria-label="Choisir un jour"></nav></div></header>
+<header><div class="in sky"><div id="astre"></div><h1 id="day"></h1><p id="sum"></p><nav id="days" aria-label="Choisir un jour"></nav><button id="soir-go" hidden><span><strong>Faire le bilan du soir</strong>Deux minutes pour finir la journée et préparer demain</span></button></div></header>
 <main id="bands"></main>
-<section class="band b3" id="rest" style="padding-top:0"><svg id="stars" aria-hidden="true" fill="#dbe7ff"></svg><div class="in" style="position:relative"><div id="list"></div><button id="more">Installer, sauvegarder</button></div></section>
+<section class="band b3" id="rest" style="padding-top:0"><svg id="stars" aria-hidden="true" fill="#dbe7ff"></svg><div class="in" style="position:relative"><div id="list"></div><div class="links"><button id="soir-lien">Bilan du soir</button><button id="more">Installer, sauvegarder</button></div></div></section>
 <div id="foot"><div class="in"><button id="new"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button><button id="jot">Brouillon<i hidden></i></button></div></div>
 <div id="toast" role="status" hidden><span></span><button>Annuler</button></div>
 <dialog id="sheet" aria-labelledby="s-title"><form id="form">
@@ -28,6 +28,17 @@
   <ul id="prop" hidden></ul><p id="p-info" role="status"></p>
   <button type="button" class="ok" id="p-go"></button><button type="button" class="x" id="p-back" style="text-align:center" hidden>Revenir au brouillon</button>
   <details id="old" hidden><summary>Anciens brouillons</summary><div></div></details>
+</div></dialog>
+
+<dialog id="soir" aria-labelledby="v-title"><div>
+  <div class="fh"><h2 id="v-title">Bilan du soir</h2><button type="button" class="x" id="v-close">Fermer</button></div>
+  <section><h3 id="v-fait-t"></h3><ul id="v-fait"></ul></section>
+  <section id="v-reste-s"><h3>Ce qui reste</h3><p>Choisis ce que tu en fais. Rien ne bouge avant la fin.</p><div id="v-reste"></div></section>
+  <section><h3 id="v-demain-t"></h3><p id="v-aide"></p><div id="v-demain"></div>
+    <form id="v-form"><input type="text" id="v-plus" maxlength="200" autocomplete="off" enterkeyhint="done" placeholder="Réviser le réseau à 14h" aria-label="Ajouter une tâche pour demain"><button class="x">Ajouter</button></form></section>
+  <section><label for="v-mot"><h3>Un mot sur ta journée</h3></label><textarea id="v-mot" maxlength="1000" placeholder="Facultatif : ce qui a marché, ce qui a coincé…"></textarea></section>
+  <button type="button" class="ok" id="v-fin">Terminer la journée</button>
+  <details id="v-old" hidden><summary>Bilans passés</summary><div></div></details>
 </div></dialog>
 
 <dialog id="backup" aria-labelledby="b-title"><div class="sheet">

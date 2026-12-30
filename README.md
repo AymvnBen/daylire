@@ -9,6 +9,7 @@ Une appli de journée pour iPhone : la page descend du matin à la nuit, avec ch
 - Affiche la journée en frise, avec l'heure qu'il est, et les 7 prochains jours.
 - Ajoute, modifie, coche et supprime des tâches. Les tâches en retard ou sans heure sont rangées à part.
 - Transforme un brouillon en tâches : « rappeler le garage demain 14h » devient une tâche datée.
+- Propose chaque soir un bilan : ce qui est fait, ce qui reste à reporter, et la chose à ne pas rater demain.
 - Fonctionne sans connexion et sans compte.
 
 ## L'installer sur iPhone
