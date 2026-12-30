@@ -103,7 +103,25 @@
     return { titre, date, heure, important, urgent, doute:note ? 'On dirait une simple note.' : doute, note, suite, moment };
   }
 
+  /* Ligne déjà propre, préparée par Claude : « 2027-01-04 14:00 | Titre | important ». Reprise telle quelle. */
+  const PROPRE = /^\s*(?:[-*•]\s*)?(?:(\d{4})-(\d\d)-(\d\d)(?:\s+([01]\d|2[0-3]):([0-5]\d))?|sans date)\s*\|\s*([^|]+?)\s*(?:\|([^|]*))?$/i;
+  function lirePropre(l) {
+    const m = l.match(PROPRE); if (!m) return null;
+    const d = m[1] && new Date(+m[1],+m[2]-1,+m[3],12); if (d && (d.getMonth() !== +m[2]-1 || d.getDate() !== +m[3])) return null;
+    return { titre:m[6], date:d ? iso(d) : null, heure:m[4] ? m[4]+':'+m[5] : null, important:/important/i.test(m[7] ?? ''), urgent:/urgent/i.test(m[7] ?? ''), doute:null, note:false };
+  }
+
   function lireBrouillon(texte, maintenant = new Date()) {
+    const taches = []; let vrac = [];
+    const vide = () => { if (vrac.length) taches.push(...lireVrac(vrac.join('\n'), maintenant)); vrac = []; };
+    for (const l of texte.split('\n')) {
+      if (/^\s*```/.test(l)) continue;
+      const p = lirePropre(l); if (p) { vide(); taches.push(p); } else vrac.push(l);
+    }
+    vide(); return { taches };
+  }
+
+  function lireVrac(texte, maintenant) {
     const VERBE = "aussi|il faut|je|j'|on|penser|appeler|rappeler|payer|envoyer|acheter|réviser|rendre|faire|aller|passer|prendre|voir|préparer|finir";
     const morceaux = texte.replace(/[’`]/g,"'").replace(/[ \t\u00a0]+/g,' ')
       .split(new RegExp(`\\n|;|•|,\\s+(?!(?:pour|avec|chez|car|parce|sans|mais|qui|où|dont)${Z})|[.!?]\\s+|\\s+(?=(?:et |et puis )?(?:puis|ensuite|après(?=\\s+(?:ça|je|j'|on|il faut)))${Z})|\\s+(?=et\\s+(?:${VERBE})(?!\\p{L}))`,'iu'));
@@ -119,7 +137,7 @@
       } else if (x.heure || x.moment) x.date = ici;
       const { suite, moment, ...tache } = x; taches.push(tache);
     }
-    return { taches };
+    return taches;
   }
   globalThis.lireBrouillon = lireBrouillon;
 })();

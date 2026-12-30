@@ -123,6 +123,7 @@ function drawPad() {
   const p = S.prop, n = p?.filter(t => t.keep).length, wait = !S.loaded;
   $('p-text').hidden = !!p; $('p-text').disabled = wait; $('prop').hidden = $('p-back').hidden = !p;
   $('p-text').placeholder = wait ? 'Chargement…' : 'Écris comme ça vient : tp wireshark pour vendredi, rappeler le garage demain 14h, penser au CV…';
+  $('p-paste').hidden = !!p; $('p-paste').disabled = wait;
   $('p-title').textContent = p ? 'Au propre' : 'Brouillon';
   $('prop').innerHTML = (p ?? []).map((t,i) => `<li><label><input type="checkbox" id="k-${i}" data-keep="${i}" ${t.keep ? 'checked' : ''}><span><strong>${esc(t.title)}</strong>${esc(taskSub(t))}${t.doubt ? `<em>${esc(t.doubt)}</em>` : ''}</span></label></li>`).join('');
   $('p-info').textContent = S.pad; $('p-info').hidden = !S.pad;
@@ -143,9 +144,10 @@ function openPad() {
 function tidy() {
   saveDraft(); const text = $('p-text').value.trim(); if (!text) return;
   S.pad = '';
-  const known = new Set(tasks().filter(t => !t.done).map(t => t.title.toLowerCase())), out = lireBrouillon(text);
+  const cle = t => [t.title.toLowerCase(), t.due ?? '', t.time ?? ''].join('|');
+  const known = new Set(tasks().filter(t => !t.done).map(cle)), out = lireBrouillon(text);
   const list = out.taches.map(t => ({ title:t.titre.slice(0,200), due:t.date, time:t.heure, imp:t.important, urg:t.urgent || null, doubt:t.doute, keep:!t.note }))
-    .filter(t => !known.has(t.title.toLowerCase())).slice(0,40);
+    .filter(t => !known.has(cle(t))).slice(0,40);
   S.prop = list.length ? list : null;
   if (!list.length) S.pad = 'Aucune nouvelle tâche dans ces notes.';
   drawPad();
@@ -161,6 +163,11 @@ function accept() {
 $('jot').addEventListener('click', openPad);
 $('p-text').addEventListener('input', () => { S.pad = ''; clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft,700); drawPad(); });
 $('p-go').addEventListener('click', () => S.prop ? accept() : tidy());
+$('p-paste').addEventListener('click', async () => {
+  let texte = ''; try { texte = (await navigator.clipboard.readText()).trim(); } catch {}
+  if (!texte) { S.pad = "Rien n'a pu être collé. Copie d'abord ton texte, ou garde le doigt appuyé dans le carnet puis touche Coller."; drawPad(); return; }
+  const deja = $('p-text').value.trim(); $('p-text').value = ((deja ? deja+'\n' : '')+texte).slice(0,6000); tidy();
+});
 $('p-back').addEventListener('click', () => { S.prop = null; S.pad = ''; drawPad(); });
 $('prop').addEventListener('change', e => { S.prop[e.target.dataset.keep].keep = e.target.checked; const i = e.target.id; drawPad(); $(i).focus(); });
 $('p-close').addEventListener('click', () => $('pad').close());

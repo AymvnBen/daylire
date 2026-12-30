@@ -106,3 +106,4 @@ body{-webkit-user-select:none;user-select:none;overscroll-behavior-y:none}input,
 /* iPhone, appli installée : la zone d'affichage s'arrête parfois avant le bas de l'écran. */
 html{min-height:calc(100% + env(safe-area-inset-top))}
 dialog{box-shadow:0 100px 0 #fff}#pad{box-shadow:0 100px 0 #ffd466}#soir{box-shadow:0 100px 0 #12275a}@media(min-width:700px){#pad,#soir,dialog{box-shadow:none}}
+.duo{display:flex;gap:8px}

@@ -18,6 +18,18 @@ Une appli de journée pour iPhone : la page descend du matin à la nuit, avec ch
 2. Toucher Partager, puis « Sur l'écran d'accueil ».
 3. Toucher Ajouter.
 
+## Coller une liste préparée ailleurs
+
+Dans le brouillon, « Coller » lit une tâche par ligne. Une ligne à ce format est reprise telle quelle :
+
+```
+2027-01-04 09:00 | Changer l'imprimante du 2e étage | important
+2027-01-04 | Préparer trois postes
+sans date | Ranger le stock de câbles
+```
+
+Le reste est mis au propre comme une note en vrac.
+
 ## Vie privée
 
 Les tâches et les notes restent sur l'appareil, dans IndexedDB. Rien n'est envoyé : la règle de sécurité de la page (Content-Security-Policy) bloque tout échange avec un autre site. Les tâches disparaissent si l'appli est supprimée, d'où le bouton de sauvegarde.
